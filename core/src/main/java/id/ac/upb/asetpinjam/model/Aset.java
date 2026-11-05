@@ -60,7 +60,12 @@ public class Aset implements DapatDipinjam {
         }
         this.kondisi = kondisi;
     }
-
+    protected static String wajibIsi(String nilai, String namaField) {
+        if (nilai == null || nilai.isBlank()) {
+            throw new IllegalArgumentException(namaField + " tidak boleh null atau kosong");
+        }
+        return nilai;
+    }
     @Override
     public boolean bisaDipinjam() {
         throw new UnsupportedOperationException("TODO minggu 5");
