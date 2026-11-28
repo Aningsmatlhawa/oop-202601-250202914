@@ -3,7 +3,7 @@ package id.ac.upb.asetpinjam.model;
 
 import id.ac.upb.asetpinjam.kontrak.DapatDipinjam;
 
-public class Aset implements DapatDipinjam {
+public abstract class Aset implements DapatDipinjam {
     private final String kode;
     private String nama;
     private StatusAset status;
@@ -68,17 +68,11 @@ public class Aset implements DapatDipinjam {
     }
     @Override
     public boolean bisaDipinjam() {
-        throw new UnsupportedOperationException("TODO minggu 5");
+        return status == StatusAset.TERSEDIA && kondisi != Kondisi.RUSAK_BERAT;
     }
 
-    public JenisAset getJenis() {
-        throw new UnsupportedOperationException("TODO minggu 3");
-    }
+    public abstract JenisAset getJenis();
 
-        public long hitungDenda(int hariTerlambat) {
-        if (hariTerlambat < 0) {
-            throw new IllegalArgumentException("Hari terlambat tidak boleh negatif");
-        }
-        return 0;
-    }
+    public abstract long hitungDenda(int hariTerlambat);
+        
 }
