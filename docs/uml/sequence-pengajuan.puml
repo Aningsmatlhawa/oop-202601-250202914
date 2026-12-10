@@ -1,0 +1,37 @@
+@startuml sequence-pengajuan
+title Pengajuan peminjaman aset (sesuai kode core minggu 6)
+actor "Pemanggil" as P
+participant "aset: Aset" as A
+participant ":Peminjaman" as M
+
+note over P
+  Belum ada kelas service pengajuan di core.
+  Pemanggil memakai API yang ada: Aset dan Peminjaman.
+end note
+
+P -> A : bisaDipinjam()
+activate A
+A --> P : boolean
+deactivate A
+
+alt skenario sukses: bisaDipinjam() = true (status TERSEDIA dan kondisi bukan RUSAK_BERAT)
+  P -> M ** : new Peminjaman(id, peminjam, aset, mulai, selesai)
+  activate M
+  M -> M : validasi (tidak null, selesai setelah mulai)
+  M --> P : peminjaman (status = DIAJUKAN)
+  deactivate M
+else skenario ditolak (aturan 2): bisaDipinjam() = false (aset DIPINJAM/RUSAK atau kondisi RUSAK_BERAT)
+  P -> P : pengajuan tidak dibuat
+  note right
+    Peminjaman tidak dibuat.
+    Bentrok jadwal (aturan 4) dikerjakan di minggu 9
+    (PeminjamanBentrokException masih kerangka),
+    jadi belum digambar.
+  end note
+end
+
+alt data tidak valid (id kosong, null, atau selesai tidak setelah mulai)
+  P -> M ** : new Peminjaman(...)
+  M --> P : throw IllegalArgumentException
+end
+@enduml

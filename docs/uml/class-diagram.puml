@@ -1,0 +1,201 @@
+@startuml class-diagram
+title Class Diagram AsetPinjam (sesuai kode core minggu 6)
+
+package kontrak {
+  interface DapatDipinjam {
+    + bisaDipinjam(): boolean
+  }
+}
+
+package config {
+  class Varian {
+    + nim: String
+    + nama: String
+    + dendaPerHari: int
+    + batasDurasiJam: int
+    + kuotaLaptop: int
+    + {static} dariNim(nim: String, nama: String): Varian
+    + {static} aktif(): Varian
+  }
+}
+
+package model {
+  enum JenisAset {
+    RUANG
+    LAPTOP
+    ALAT_LAB
+  }
+  enum Kondisi {
+    BAIK
+    RUSAK_RINGAN
+    RUSAK_BERAT
+  }
+  enum StatusAset {
+    TERSEDIA
+    DIPINJAM
+    RUSAK
+  }
+  enum TingkatRisiko {
+    RENDAH
+    SEDANG
+    TINGGI
+  }
+  enum StatusPeminjaman {
+    DIAJUKAN
+    DISETUJUI
+    DITOLAK
+    DIBATALKAN
+    DIPINJAM
+    TERLAMBAT
+    DIKEMBALIKAN
+  }
+
+  abstract class Aset {
+    - kode: String
+    - nama: String
+    - status: StatusAset
+    - kondisi: Kondisi
+    + Aset(kode: String, nama: String)
+    + getKode(): String
+    + getNama(): String
+    + getStatus(): StatusAset
+    + getKondisi(): Kondisi
+    + setNama(nama: String): void
+    + setStatus(status: StatusAset): void
+    + setKondisi(kondisi: Kondisi): void
+    # {static} wajibIsi(nilai: String, namaField: String): String
+    + bisaDipinjam(): boolean
+    + {abstract} getJenis(): JenisAset
+    + {abstract} hitungDenda(hariTerlambat: int): long
+  }
+
+  class Ruang {
+    - kapasitas: int
+    + Ruang(kode: String, nama: String, kapasitas: int)
+    + getKapasitas(): int
+    + getJenis(): JenisAset
+    + hitungDenda(hariTerlambat: int): long
+  }
+
+  class Laptop {
+    - spesifikasi: String
+    - nomorInventaris: String
+    + Laptop(kode: String, nama: String, spesifikasi: String, nomorInventaris: String)
+    + getSpesifikasi(): String
+    + getNomorInventaris(): String
+    + getJenis(): JenisAset
+    + hitungDenda(hariTerlambat: int): long
+  }
+
+  class AlatLab {
+    - laboratorium: String
+    - tingkatRisiko: TingkatRisiko
+    + AlatLab(kode: String, nama: String, laboratorium: String, tingkatRisiko: TingkatRisiko)
+    + getLaboratorium(): String
+    + getTingkatRisiko(): TingkatRisiko
+    + getJenis(): JenisAset
+    + hitungDenda(hariTerlambat: int): long
+  }
+
+  class Peminjam <<record>> {
+    + id: String
+    + nama: String
+  }
+
+  class Peminjaman {
+    - id: String
+    - mulai: LocalDateTime
+    - selesai: LocalDateTime
+    - status: StatusPeminjaman
+    + Peminjaman(id: String, peminjam: Peminjam, aset: Aset, mulai: LocalDateTime, selesai: LocalDateTime)
+    + getId(): String
+    + getPeminjam(): Peminjam
+    + getAset(): Aset
+    + getMulai(): LocalDateTime
+    + getSelesai(): LocalDateTime
+    + getStatus(): StatusPeminjaman
+    + setStatusDariPenyimpanan(status: StatusPeminjaman): void
+    + ubahStatus(baru: StatusPeminjaman): void
+  }
+}
+
+package exception {
+  class AsetPinjamException
+  class DataAksesException
+  class StatusTidakSahException
+  class PeminjamanBentrokException
+}
+
+package dao {
+  interface AsetDAO {
+    + simpan(aset: Aset): void
+    + cariByKode(kode: String): Optional<Aset>
+    + semua(): List<Aset>
+    + perbarui(aset: Aset): void
+    + hapus(kode: String): boolean
+  }
+  interface PeminjamanDAO {
+    + simpan(peminjaman: Peminjaman): void
+    + cariById(id: String): Optional<Peminjaman>
+    + perbaruiStatus(id: String, status: StatusPeminjaman): boolean
+  }
+  class JdbcAsetDAO {
+    - sumberKoneksi: Supplier<Connection>
+  }
+  class JdbcPeminjamanDAO {
+    - sumberKoneksi: Supplier<Connection>
+    - asetDao: AsetDAO
+  }
+  class Koneksi {
+    + {static} baru(): Connection
+  }
+}
+
+package factory {
+  class AsetFactory {
+    + {static} buat(jenis: JenisAset, kode: String, nama: String, atribut: String...): Aset
+  }
+}
+
+note right of Peminjaman
+  ubahStatus() masih TODO minggu 9.
+  Peminjam dan Aset diterima lewat
+  konstruktor, bukan dibuat di dalamnya.
+end note
+
+note right of AsetFactory
+  buat() masih TODO minggu 10.
+end note
+
+note right of JdbcPeminjamanDAO
+  Semua method JDBC masih TODO minggu 11.
+end note
+
+Aset ..|> DapatDipinjam
+Ruang --|> Aset
+Laptop --|> Aset
+AlatLab --|> Aset
+
+Aset "*" --> "1" StatusAset : status
+Aset "*" --> "1" Kondisi : kondisi
+AlatLab "*" --> "1" TingkatRisiko : tingkatRisiko
+Peminjaman "*" --> "1" Peminjam : peminjam
+Peminjaman "*" --> "1" Aset : aset
+Peminjaman "*" --> "1" StatusPeminjaman : status
+
+Ruang ..> Varian
+Laptop ..> Varian
+AlatLab ..> Varian
+
+DataAksesException --|> AsetPinjamException
+StatusTidakSahException --|> AsetPinjamException
+PeminjamanBentrokException --|> AsetPinjamException
+
+JdbcAsetDAO ..|> AsetDAO
+JdbcPeminjamanDAO ..|> PeminjamanDAO
+JdbcPeminjamanDAO "*" --> "1" AsetDAO : asetDao
+Koneksi ..> DataAksesException
+
+AsetFactory ..> Aset
+AsetFactory ..> JenisAset
+@enduml
