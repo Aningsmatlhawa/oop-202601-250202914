@@ -20,11 +20,16 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 
 ## A-01: batas waktu bentrok
 - Pertanyaan: 09:00-11:00 dan 11:00-13:00 pada aset yang sama bentrok atau tidak?
-- Keputusan: (isi)
-- Alasan: (isi)
-- Dampak ke kode: (isi)
-- Tes yang membuktikan: (isi)
+- Keputusan: Tidak bentrok
+- Alasan: Aset yang digunakan selesai jam 11.00 sudah ada, jadi peminjam berikutnya boleh langsung meminjam
+- Dampak ke kode: `JadwalPeminjaman.bentrok` memakai `isBefore` pada kedua sisi, bukan `<=`.
+- Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMuaiTidakBentrok`,`mulaiSamaDenganSelesaiTidakBentrok`, `tigaPeminjamanBerturutanTidakBentrok`, `batasPasDiAsetBerbedaTidakBentrok`.
 
 ## Asumsi lain
+## A-02: Rumus denda 
+- Pertanyaan: Bagaimana denda dihitung untuk keterlambatan?
+- Keputusan: denda progresif sebesar 15% dari total denda flat untuk setiap hari keterlambatan. jika terlambat 0 hari, denda 0.
+- Alasan: dendanya jadi lebih besar kalau makin lama terlambat yang membuat rumus semakin mudah dihitung.
+- Dampak ke kode: `Aset.hitungDenda(int hariTerlambat)`, dan `DendaProgresif`.
 
-Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
+
