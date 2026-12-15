@@ -6,7 +6,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.model.Laptop;
 import id.ac.upb.asetpinjam.model.Peminjaman;
+import id.ac.upb.asetpinjam.model.StatusPeminjaman;
 
 /**
  * Jadwal peminjaman di memori.
@@ -37,25 +41,32 @@ public class JadwalPeminjaman {
     }
 
     /**
-     * TODO minggu 7: true jika {@code baru} bentrok dengan peminjaman yang sudah ada untuk ASET YANG SAMA.
-     * Definisi "bentrok" di batas waktu (selesai sama dengan mulai) adalah KEPUTUSAN ANDA (docs/asumsi.md).
+     * True jika {@code baru} bentrok dengan peminjaman yang sudah ada untuk ASET YANG SAMA.
+     * Batas yang bersentuhan (selesai = mulai) tidak bentrok. Peminjaman DITOLAK/DIBATALKAN
+     * tidak menempati jadwal (lihat docs/asumsi.md).
      */
     public boolean bentrok(Peminjaman baru) {
         return daftar.stream().anyMatch(p ->
-            p.getAset().getKode().equals(baru.getAset().getKode())
+            menempatiJadwal(p)
+            && p.getAset().getKode().equals(baru.getAset().getKode())
             && p.getMulai().isBefore(baru.getSelesai())
             && baru.getMulai().isBefore(p.getSelesai()));
-
     }
 
-    /** TODO minggu 7: semua peminjaman, diurutkan menurut waktu mulai (gunakan Comparator). */
+    /** Keputusan: peminjaman yang DITOLAK atau DIBATALKAN tidak lagi menempati jadwal. */
+    private static boolean menempatiJadwal(Peminjaman p) {
+        return p.getStatus() != StatusPeminjaman.DITOLAK
+            && p.getStatus() != StatusPeminjaman.DIBATALKAN;
+    }
+
+    /** Semua peminjaman, diurutkan menurut waktu mulai. */
     public List<Peminjaman> semuaUrutMulai() {
         List<Peminjaman> salinan = new ArrayList<>(daftar);
         salinan.sort(Comparator.comparing(Peminjaman::getMulai));
         return salinan;
     }
 
-    /** TODO minggu 7: peminjaman dikelompokkan menurut kode aset. */
+    /** Peminjaman dikelompokkan menurut kode aset. */
     public Map<String, List<Peminjaman>> perAset() {
         Map<String, List<Peminjaman>> hasil = new HashMap<>();
         for (Peminjaman p : daftar) {
@@ -64,17 +75,32 @@ public class JadwalPeminjaman {
         return hasil;
     }
 
-    /** TODO minggu 7: hapus peminjaman berdasarkan id. True jika ada yang terhapus. */
+    /** Hapus peminjaman berdasarkan id. True jika ada yang terhapus. */
     public boolean hapus(String id) {
         return daftar.removeIf(p -> p.getId().equals(id));
     }
 
     /**
-     * TODO minggu 9: periksa lalu tambahkan.
-     * Bentrok: PeminjamanBentrokException. Peminjam sudah memegang {@link #kuotaLaptop()} laptop yang
-     * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
+     * Periksa lalu tambahkan. Jika ada pemeriksaan yang gagal, jadwal tidak berubah.
+     * Bentrok: PeminjamanBentrokException. Peminjam sudah memegang kuotaLaptop() laptop aktif
+     * (DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
      */
     public void ajukan(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: ajukan");
+        if (bentrok(baru)) {
+            throw new PeminjamanBentrokException(baru.getAset().getKode());
+        }
+        if (baru.getAset() instanceof Laptop) {
+            String idPeminjam = baru.getPeminjam().id();
+            long aktif = daftar.stream()
+                .filter(p -> p.getAset() instanceof Laptop)
+                .filter(p -> p.getPeminjam().id().equals(idPeminjam))
+                .filter(p -> p.getStatus() == StatusPeminjaman.DISETUJUI
+                          || p.getStatus() == StatusPeminjaman.DIPINJAM)
+                .count();
+            if (aktif >= kuotaLaptop) {
+                throw new KuotaHabisException(idPeminjam, kuotaLaptop);
+            }
+        }
+        daftar.add(baru);
     }
 }

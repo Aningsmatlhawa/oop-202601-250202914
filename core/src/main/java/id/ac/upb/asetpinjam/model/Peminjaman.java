@@ -1,6 +1,12 @@
 package id.ac.upb.asetpinjam.model;
 
 import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 
 /**
  * Satu pengajuan peminjaman aset oleh seorang peminjam pada rentang waktu tertentu.
@@ -14,6 +20,25 @@ public class Peminjaman {
     private final LocalDateTime mulai;
     private final LocalDateTime selesai;
     private StatusPeminjaman status = StatusPeminjaman.DIAJUKAN;
+
+    /** Perpindahan status yang sah, mengikuti docs/aturan-bisnis.md aturan 6. */
+    private static final Map<StatusPeminjaman, Set<StatusPeminjaman>> TRANSISI_SAH =
+            new EnumMap<>(StatusPeminjaman.class);
+
+    static {
+        TRANSISI_SAH.put(StatusPeminjaman.DIAJUKAN,
+                EnumSet.of(StatusPeminjaman.DISETUJUI, StatusPeminjaman.DITOLAK));
+        TRANSISI_SAH.put(StatusPeminjaman.DISETUJUI,
+                EnumSet.of(StatusPeminjaman.DIPINJAM, StatusPeminjaman.DIBATALKAN));
+        TRANSISI_SAH.put(StatusPeminjaman.DIPINJAM,
+                EnumSet.of(StatusPeminjaman.DIKEMBALIKAN, StatusPeminjaman.TERLAMBAT));
+        TRANSISI_SAH.put(StatusPeminjaman.TERLAMBAT,
+                EnumSet.of(StatusPeminjaman.DIKEMBALIKAN));
+        // status akhir: tidak bisa berpindah lagi
+        TRANSISI_SAH.put(StatusPeminjaman.DITOLAK, EnumSet.noneOf(StatusPeminjaman.class));
+        TRANSISI_SAH.put(StatusPeminjaman.DIBATALKAN, EnumSet.noneOf(StatusPeminjaman.class));
+        TRANSISI_SAH.put(StatusPeminjaman.DIKEMBALIKAN, EnumSet.noneOf(StatusPeminjaman.class));
+    }
 
     public Peminjaman(String id, Peminjam peminjam, Aset aset, LocalDateTime mulai, LocalDateTime selesai) {
         if (id == null || id.isBlank() || peminjam == null || aset == null || mulai == null || selesai == null) {
@@ -59,10 +84,16 @@ public class Peminjaman {
     }
 
     /**
-     * TODO minggu 9: pindahkan ke status baru hanya jika perpindahan sah menurut
-     * docs/aturan-bisnis.md. Jika tidak sah, lempar StatusTidakSahException (dengan pesan jelas).
+     * Pindahkan ke status baru hanya jika perpindahan sah menurut docs/aturan-bisnis.md.
+     * Jika tidak sah, lempar StatusTidakSahException dan status tidak berubah.
      */
     public void ubahStatus(StatusPeminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: Peminjaman.ubahStatus");
+        if (baru == null) {
+            throw new IllegalArgumentException("status tujuan wajib diisi");
+        }
+        if (!TRANSISI_SAH.get(status).contains(baru)) {
+            throw new StatusTidakSahException(status, baru);
+        }
+        status = baru;
     }
 }

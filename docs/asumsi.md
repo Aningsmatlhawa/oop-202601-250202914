@@ -32,4 +32,17 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Alasan: dendanya jadi lebih besar kalau makin lama terlambat yang membuat rumus semakin mudah dihitung.
 - Dampak ke kode: `Aset.hitungDenda(int hariTerlambat)`, dan `DendaProgresif`.
 
+## A-03: peminjaman DITOLAK/DIBATALKAN dan jadwal
+- Pertanyaan: Apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal?
+- Keputusan: Tidak. (DIAJUKAN, DISETUJUI, DIPINJAM, TERLAMBAT, DIKEMBALIKAN) tetap menempati jadwal.
+- Alasan: Peminjaman yang ditolak atau dibatalkan sudah berakhir dan asetnya tidak terpakai, jadi slot waktunya harus bisa diajukan orang lain. DIAJUKAN tetap menempati jadwal supaya dua orang tidak bisa mengajukan slot yang sama sebelum ada keputusan.
+- Dampak ke kode: `JadwalPeminjaman.bentrok` memanggil `menempatiJadwal`, yang mengecualikan status DITOLAK dan DIBATALKAN. `ajukan` memakai `bentrok`, jadi ikut berubah.
+- Tes yang membuktikan: `KeputusanJadwalTest.ditolakTidakMenempatiJadwal`, `dibatalkanTidakMenempatiJadwal`, `diajukanMasihMenempatiJadwal`.
+
+## A-04: status yang dihitung dalam kuota laptop
+- Pertanyaan: Apakah peminjaman berstatus DIAJUKAN dihitung dalam kuota laptop?
+- Keputusan: Tidak. Hanya DISETUJUI dan DIPINJAM yang dihitung, dan hanya untuk aset berjenis laptop milik peminjam yang sama.
+- Alasan: Aturan bisnis nomor 5 menyebut hanya status DISETUJUI atau DIPINJAM. Pengajuan juga belum tentu disetujui, jadi tidak adil kalau sudah memotong kuota peminjam.
+- Dampak ke kode: `JadwalPeminjaman.ajukan` menghitung peminjaman laptop milik peminjam yang sama dengan status DISETUJUI atau DIPINJAM, lalu melempar `KuotaHabisException` jika jumlahnya sudah mencapai `kuotaLaptop`.
+- Tes yang membuktikan: `KeputusanJadwalTest.diajukanTidakDihitungKuota`, `disetujuiDihitungKuota`.
 
