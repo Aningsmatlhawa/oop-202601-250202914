@@ -54,3 +54,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Alasan: Aturan yang sama tidak ditulis di dua tempat, jadi tidak bisa saling bertentangan.
 - Dampak ke kode: `AsetFactory.buat` dan konstruktor `Ruang`, `Laptop`, `AlatLab`.
 - Tes yang membuktikan: `FactoryDanDendaTest.ruangKapasitasNolDitolak`, `laptopSpesifikasiKosongDitolak`, `factoryMenolakAtributKelebihan`.
+
+## A-06: pemetaan hierarki aset ke tabel 
+- Pertanyaan: Bagaimana hierarki Aset (Ruang, Laptop, AlatLab) dipetakan ke database?
+- Keputusan: Pakai skema bawaan: satu tabel `aset` dengan kolom pembeda `jenis`. Kolom khusus subkelas diisi NULL bila bukan jenisnya.
+- Alasan: Hierarkinya kecil, jadi satu tabel membuat query sederhana tanpa JOIN. Kekurangannya banyak kolom NULL, tapi aturan per jenis sudah dijaga konstruktor kelas.
+- Dampak ke kode: `JdbcAsetDAO.isi` dan `JdbcAsetDAO.dariBaris` (objek dibuat lewat `AsetFactory`).
+- Tes yang membuktikan: `Minggu11DaoTest.simpanLaluCariRuang`, `simpanLaluCariLaptop`, `semuaMengembalikanSemuaAset`.
